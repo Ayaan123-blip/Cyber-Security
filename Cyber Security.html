@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberSecurity Summit 2026 | AI‑Powered Defense</title>
+  <meta name="description" content="The world's most advanced AI cybersecurity summit. Live threat data, interactive visualizations, and an intelligent assistant.">
+  <meta property="og:title" content="CyberSecurity Summit 2026">
+  <meta property="og:description" content="AI‑powered cybersecurity event. Live APIs, chatbot, data viz.">
+  <meta name="theme-color" content="#000b14">
+
+  <style>
+    :root {
+      --bg-deep: #00060e;
+      --bg-card: rgba(5, 16, 32, 0.9);
+      --text-primary: #e8f0fe;
+      --text-secondary: #9ab8d8;
+      --cyber-green: #00ff88;
+      --cyber-blue: #0088ff;
+      --cyber-red: #ff2a4a;
+      --border-dim: rgba(0, 255, 136, 0.2);
+      --shadow-neon: 0 0 40px rgba(0, 255, 136, 0.3);
+      --font-mono: 'Fira Code', 'Consolas', monospace;
+      --font-sans: system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: #000208; /* fallback */
+      color: var(--text-primary);
+      line-height: 1.6;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* New dynamic background canvas */
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .scanlines {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(0deg, rgba(0,255,136,0.03) 0px, transparent 2px, transparent 4px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .main-content { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+    .skip-link {
+      position: absolute; top: -50px; left: 16px; background: #00ff88; color: #000;
+      padding: 10px 20px; border-radius: 20px; font-weight: bold; text-decoration: none;
+      z-index: 10000; transition: top 0.2s;
+    }
+    .skip-link:focus { top: 16px; }
+
+    .header {
+      position: sticky; top: 0; z-index: 999;
+      background: rgba(0, 6, 14, 0.8); backdrop-filter: blur(40px);
+      border-bottom: 1px solid var(--border-dim);
+      transition: background 0.3s;
+    }
+    .header.scrolled { background: rgba(0, 2, 8, 0.95); }
+    .header-inner {
+      max-width: 1200px; margin: 0 auto; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between; height: 72px;
+    }
+    .logo {
+      font-family: var(--font-mono); font-weight: 800; font-size: 1.4rem;
+      color: #fff; text-decoration: none; display: flex; align-items: center; gap: 10px;
+    }
+    .logo-icon { font-size: 1.8rem; }
+    .nav { display: flex; gap: 8px; }
+    .nav a {
+      color: var(--text-secondary); text-decoration: none; padding: 8px 18px;
+      border-radius: 30px; font-size: 0.85rem; font-weight: 600; transition: 0.3s;
+      border: 1px solid transparent; font-family: var(--font-mono);
+      cursor: pointer;
+    }
+    .nav a:hover, .nav a.active {
+      color: #00ff88; background: rgba(0,255,136,0.08); border-color: rgba(0,255,136,0.4);
+    }
+    .nav-cta {
+      background: linear-gradient(135deg, #00ff88, #0088ff); color: #000 !important;
+      font-weight: 700 !important; margin-left: 12px;
+    }
+    .hamburger { display: none; background: none; border: none; cursor: pointer; }
+    .hamburger span { display: block; width: 26px; height: 2px; background: #00ff88; margin: 5px 0; }
+
+    .section { padding: 80px 0; }
+    .section-title {
+      font-size: 2.8rem; font-weight: 900; margin-bottom: 20px;
+      background: linear-gradient(135deg, #fff, #00ff88); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent; display: inline-block;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px;
+      border-radius: 40px; font-weight: 700; font-size: 0.9rem; text-decoration: none;
+      cursor: pointer; border: none; transition: 0.3s; font-family: var(--font-mono);
+    }
+    .btn-primary { background: #00ff88; color: #000; box-shadow: 0 0 30px rgba(0,255,136,0.5); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 60px rgba(0,255,136,0.8); }
+    .btn-outline { background: transparent; border: 2px solid #00ff88; color: #00ff88; }
+    .btn-outline:hover { background: rgba(0,255,136,0.1); }
+
+    .hero { text-align: center; padding-top: 40px; }
+    .hero h1 { font-size: 4rem; font-weight: 950; margin-bottom: 20px; }
+
+    .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+    .card {
+      background: var(--bg-card); backdrop-filter: blur(20px); border: 1px solid var(--border-dim);
+      border-radius: 20px; padding: 28px; transition: 0.4s;
+    }
+    .card:hover { border-color: #00ff88; box-shadow: var(--shadow-neon); transform: translateY(-4px); }
+
+    .api-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+    .api-card { background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: 16px; padding: 24px; }
+    .api-card:hover { border-color: #0088ff; }
+
+    .chatbot { position: fixed; bottom: 30px; right: 30px; z-index: 1000; }
+    .chat-toggle {
+      width: 60px; height: 60px; border-radius: 50%; background: #00ff88; border: none;
+      font-size: 1.8rem; cursor: pointer; box-shadow: 0 0 40px rgba(0,255,136,0.6);
+    }
+    .chat-panel {
+      position: absolute; bottom: 80px; right: 0; width: 380px; max-height: 500px;
+      background: rgba(5, 16, 32, 0.95); border: 1px solid #00ff88; border-radius: 16px;
+      display: flex; flex-direction: column; overflow: hidden;
+      transform: scale(0.8); opacity: 0; pointer-events: none; transition: 0.3s;
+    }
+    .chat-panel.open { opacity: 1; transform: scale(1); pointer-events: all; }
+    .chat-header { background: #00ff88; color: #000; padding: 14px; font-weight: bold; }
+    .chat-messages { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .chat-msg { max-width: 85%; padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; }
+    .chat-msg.bot { background: rgba(0,255,136,0.1); align-self: flex-start; }
+    .chat-msg.user { background: #0088ff; align-self: flex-end; color: #fff; }
+    .chat-input-area { display: flex; padding: 10px; border-top: 1px solid rgba(0,255,136,0.2); }
+    .chat-input-area input { flex: 1; background: transparent; border: 1px solid #00ff88; border-radius: 20px; padding: 10px; color: #fff; }
+    .chat-input-area button { background: #00ff88; border: none; border-radius: 50%; width: 40px; height: 40px; margin-left: 8px; font-weight: bold; }
+
+    .modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center;
+    }
+    .modal-content {
+      background: #0a1628; border: 2px solid #00ff88; border-radius: 20px;
+      padding: 30px; max-width: 800px; width: 90%; max-height: 80vh; overflow-y: auto;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute; top: 10px; right: 15px; background: none; border: none;
+      color: #00ff88; font-size: 1.8rem; cursor: pointer; font-weight: bold;
+    }
+    .game-container { margin-top: 20px; text-align: center; }
+    canvas#gameCanvas { background: #111; border: 1px solid #00ff88; border-radius: 8px; width: 100%; height: 300px; }
+
+    @media (max-width: 768px) {
+      .grid-2col { grid-template-columns: 1fr; }
+      .hamburger { display: block; }
+      .nav { display: none; position: fixed; top: 72px; right: 0; background: #000b14; flex-direction: column; padding: 20px; gap: 12px; border-left: 1px solid #00ff88; height: 100vh; }
+      .nav.open { display: flex; }
+      .hero h1 { font-size: 2.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- DYNAMIC BACKGROUND CANVAS -->
+  <canvas id="bgCanvas"></canvas>
+  <div class="scanlines"></div>
+
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="header" id="header">
+    <div class="header-inner">
+      <a href="#" class="logo"><span class="logo-icon">🛡️</span>CyberSec Summit 2026</a>
+      <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+      <nav class="nav" id="nav">
+        <a href="#home" class="active">Home</a>
+        <a href="#data">Data</a>
+        <a href="#apis">APIs</a>
+        <a href="#features">Features</a>
+        <a href="https://www.sans.org/cyber-security-summit/" target="_blank" class="nav-cta">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content" id="main-content">
+    <!-- Hero -->
+    <section class="hero section" id="home">
+      <h1>DEFEND THE DIGITAL<br>FRONTIER</h1>
+      <p style="max-width:650px; margin:0 auto 30px; color:#9ab8d8;">The ultimate AI cybersecurity summit. Every button (except navbar) opens a real cybersecurity resource. Live data feeds, interactive demos, and an intelligent assistant.</p>
+      <div style="display:flex; gap:16px; justify-content:center;">
+        <a href="https://www.cisa.gov/cybersecurity" target="_blank" class="btn btn-primary">Explore CISA</a>
+        <a href="https://www.virustotal.com/gui/home/upload" target="_blank" class="btn btn-outline">VirusTotal</a>
+      </div>
+    </section>
+
+    <!-- Data Visualization (opens internal modal) -->
+    <section class="section" id="data">
+      <h2 class="section-title">📊 Threat Landscape 2026</h2>
+      <div class="grid-2col">
+        <div class="card" id="openThreatModal" style="cursor:pointer;" title="Click for threat intel & bug shooter game">
+          <canvas id="threatChart" width="400" height="250"></canvas>
+          <p style="text-align:center; margin-top:10px; color:#00ff88;">🔗 Click here for detailed intel & play Bug Shooter!</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="card" id="openThreatModal2" style="cursor:pointer;">
+            <span style="font-size:2.4rem; font-weight:900; color:#00ff88;">78%</span><br>Phishing Attacks
+          </div>
+          <div class="card" id="openThreatModal3" style="cursor:pointer;">
+            <span style="font-size:2.4rem; font-weight:900; color:#00ff88;">65%</span><br>Ransomware Incidents
+          </div>
+          <div class="card" id="openThreatModal4" style="cursor:pointer;">
+            <span style="font-size:2.4rem; font-weight:900; color:#00ff88;">48%</span><br>DDoS Attempts
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live APIs -->
+    <section class="section" id="apis">
+      <h2 class="section-title">📡 Live Security Feeds</h2>
+      <div class="api-grid">
+        <div class="api-card">
+          <h3>🌤️ Weather (Open‑Meteo)</h3>
+          <div id="weatherData">Loading...</div>
+          <button class="btn-outline" style="margin-top:12px;" onclick="window.open('https://open-meteo.com/','_blank')">Open Weather Site</button>
+        </div>
+        <div class="api-card">
+          <h3>💬 Quote (Quotable)</h3>
+          <div id="quoteData">Loading...</div>
+          <button class="btn-outline" style="margin-top:12px;" onclick="window.open('https://github.com/lukePeavey/quotable','_blank')">Quotable API</button>
+        </div>
+        <div class="api-card">
+          <h3>🛡️ Threat Feed (Simulated)</h3>
+          <div id="threatFeed">Blocked IP: 103.235.46.39</div>
+          <button class="btn-outline" style="margin-top:12px;" onclick="window.open('https://www.abuseipdb.com/','_blank')">AbuseIPDB</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <h2 class="section-title">✨ Advanced Features</h2>
+      <div class="grid-2col">
+        <div class="card" onclick="window.open('https://www.ibm.com/topics/chatbots','_blank')" style="cursor:pointer;">🤖 <strong>AI Chatbot</strong><br>Click to learn about chatbots</div>
+        <div class="card" onclick="window.open('https://www.chartjs.org/','_blank')" style="cursor:pointer;">📊 <strong>Canvas Chart</strong><br>Data visualization library</div>
+        <div class="card" onclick="window.open('https://apilayer.com/','_blank')" style="cursor:pointer;">📡 <strong>3 Live APIs</strong><br>Weather, quotes, threat feed</div>
+        <div class="card" onclick="window.open('https://developer.mozilla.org/en-US/docs/Learn/CSS/CSS_layout/Responsive_Design','_blank')" style="cursor:pointer;">📱 <strong>Responsive Design</strong><br>MDN guide</div>
+        <div class="card" onclick="window.open('https://www.w3.org/WAI/standards-guidelines/wcag/','_blank')" style="cursor:pointer;">♿ <strong>Accessible</strong><br>WCAG guidelines</div>
+        <div class="card" onclick="window.open('https://github.com/','_blank')" style="cursor:pointer;">⚡ <strong>Real Interactions</strong><br>View on GitHub</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Threat Intel Modal -->
+  <div class="modal-overlay" id="threatModal">
+    <div class="modal-content">
+      <button class="modal-close" id="closeModal">✖</button>
+      <h2 style="color:#00ff88;">🛡️ Threat Intelligence Dashboard</h2>
+      <p>Phishing attacks (78%) are the top vector. Ransomware (65%) continues to rise. DDoS (48%) targets critical infrastructure.</p>
+      <button class="btn-primary" id="startGameBtn" style="margin-top:10px;">🎮 Play Bug Shooter</button>
+      <div class="game-container" id="gameContainer" style="display:none;">
+        <canvas id="gameCanvas" width="600" height="300"></canvas>
+        <p style="color:#00ff88;">Click on bugs before they reach your PC! Score: <span id="scoreDisplay">0</span> | Health: <span id="healthDisplay">100</span></p>
+        <button class="btn-outline" id="restartGameBtn">Restart Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chatbot -->
+  <div class="chatbot" id="chatbot">
+    <button class="chat-toggle" id="chatToggle" aria-label="Open chatbot">🤖</button>
+    <div class="chat-panel" id="chatPanel">
+      <div class="chat-header">🛡️ Security Bot</div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot">Hello! I can help with phishing, ransomware, or general security tips. Ask away.</div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chatInput" placeholder="Type a question...">
+        <button id="sendBtn">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- CREATIVE BACKGROUND ANIMATION ----------
+      const bgCanvas = document.getElementById('bgCanvas');
+      const bgCtx = bgCanvas.getContext('2d');
+      let bgWidth, bgHeight;
+      let particles = [];
+      const nodeCount = 60;
+
+      function resizeBackground() {
+        bgWidth = window.innerWidth;
+        bgHeight = window.innerHeight;
+        bgCanvas.width = bgWidth;
+        bgCanvas.height = bgHeight;
+      }
+      window.addEventListener('resize', resizeBackground);
+      resizeBackground();
+
+      // Create network nodes
+      const nodes = [];
+      for (let i = 0; i < nodeCount; i++) {
+        nodes.push({
+          x: Math.random() * bgWidth,
+          y: Math.random() * bgHeight,
+          vx: (Math.random() - 0.5) * 0.5,
+          vy: (Math.random() - 0.5) * 0.5,
+          radius: 2 + Math.random() * 3
+        });
+      }
+
+      function animateBackground() {
+        bgCtx.clearRect(0, 0, bgWidth, bgHeight);
+
+        // Draw network lines
+        bgCtx.strokeStyle = 'rgba(0, 255, 136, 0.08)';
+        bgCtx.lineWidth = 0.8;
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const dx = nodes[i].x - nodes[j].x;
+            const dy = nodes[i].y - nodes[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 180) {
+              bgCtx.beginPath();
+              bgCtx.moveTo(nodes[i].x, nodes[i].y);
+              bgCtx.lineTo(nodes[j].x, nodes[j].y);
+              bgCtx.stroke();
+            }
+          }
+        }
+
+        // Update and draw nodes
+        nodes.forEach(node => {
+          node.x += node.vx;
+          node.y += node.vy;
+          // Bounce off edges
+          if (node.x < 0 || node.x > bgWidth) node.vx *= -1;
+          if (node.y < 0 || node.y > bgHeight) node.vy *= -1;
+
+          bgCtx.beginPath();
+          bgCtx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+          bgCtx.fillStyle = 'rgba(0, 255, 136, 0.5)';
+          bgCtx.fill();
+          bgCtx.shadowBlur = 10;
+          bgCtx.shadowColor = '#00ff88';
+          bgCtx.fill();
+          bgCtx.shadowBlur = 0;
+        });
+
+        // Draw occasional data packets (moving dots)
+        for (let i = 0; i < 3; i++) {
+          const startNode = nodes[Math.floor(Math.random() * nodes.length)];
+          const endNode = nodes[Math.floor(Math.random() * nodes.length)];
+          const t = (Date.now() * 0.001 + i) % 1;
+          const x = startNode.x + (endNode.x - startNode.x) * t;
+          const y = startNode.y + (endNode.y - startNode.y) * t;
+          bgCtx.beginPath();
+          bgCtx.arc(x, y, 2, 0, Math.PI * 2);
+          bgCtx.fillStyle = '#00ff88';
+          bgCtx.shadowBlur = 12;
+          bgCtx.shadowColor = '#00ff88';
+          bgCtx.fill();
+          bgCtx.shadowBlur = 0;
+        }
+
+        requestAnimationFrame(animateBackground);
+      }
+      animateBackground();
+
+      // ---------- Mobile Nav ----------
+      const hamburger = document.getElementById('hamburger');
+      const nav = document.getElementById('nav');
+      hamburger.addEventListener('click', () => nav.classList.toggle('open'));
+
+      // Internal navigation
+      document.querySelectorAll('.nav a[href^="#"]').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const targetId = this.getAttribute('href').substring(1);
+          const target = document.getElementById(targetId);
+          if (target) target.scrollIntoView({ behavior: 'smooth' });
+          nav.classList.remove('open');
+        });
+      });
+
+      window.addEventListener('scroll', () => {
+        document.getElementById('header').classList.toggle('scrolled', window.scrollY > 40);
+        const sections = document.querySelectorAll('section[id]');
+        let current = 'home';
+        sections.forEach(s => { if (window.scrollY >= s.offsetTop - 100) current = s.id; });
+        document.querySelectorAll('.nav a[href^="#"]').forEach(a => a.classList.remove('active'));
+        const activeLink = document.querySelector(`.nav a[href="#${current}"]`);
+        if (activeLink) activeLink.classList.add('active');
+      });
+
+      // ---------- Canvas Chart ----------
+      const canvas = document.getElementById('threatChart');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        function drawChart() {
+          const w = canvas.parentElement.clientWidth - 40;
+          canvas.width = w; canvas.height = 250;
+          const data = [
+            { label: 'Phishing', value: 78, color: '#ff2a4a' },
+            { label: 'Ransomware', value: 65, color: '#9945ff' },
+            { label: 'DDoS', value: 48, color: '#0088ff' },
+            { label: 'Zero‑day', value: 42, color: '#ffcc00' },
+            { label: 'Insider', value: 30, color: '#00ff88' }
+          ];
+          const barWidth = w / data.length - 20;
+          data.forEach((d, i) => {
+            const x = i * (barWidth + 20) + 20;
+            const h = (d.value / 100) * 200;
+            ctx.fillStyle = d.color;
+            ctx.fillRect(x, 220 - h, barWidth, h);
+            ctx.fillStyle = '#fff'; ctx.font = '12px monospace';
+            ctx.fillText(d.value + '%', x + 5, 215 - h);
+            ctx.fillText(d.label, x, 240);
+          });
+        }
+        drawChart();
+        window.addEventListener('resize', drawChart);
+      }
+
+      // ---------- APIs ----------
+      async function fetchWeather() {
+        const el = document.getElementById('weatherData');
+        try {
+          const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=28.61&longitude=77.23&current_weather=true');
+          const data = await res.json();
+          el.innerHTML = `${data.current_weather.temperature}°C, Wind ${data.current_weather.windspeed} km/h`;
+        } catch { el.textContent = 'Weather unavailable'; }
+      }
+      async function fetchQuote() {
+        const el = document.getElementById('quoteData');
+        try {
+          const res = await fetch('https://api.quotable.io/random?maxLength=80');
+          const data = await res.json();
+          el.innerHTML = `"${data.content}"<br>— ${data.author}`;
+        } catch { el.textContent = 'Quote unavailable'; }
+      }
+      fetchWeather();
+      fetchQuote();
+
+      // ---------- Threat Modal & Bug Shooter Game ----------
+      const modal = document.getElementById('threatModal');
+      const closeBtn = document.getElementById('closeModal');
+      const startGameBtn = document.getElementById('startGameBtn');
+      const gameContainer = document.getElementById('gameContainer');
+      const gameCanvas = document.getElementById('gameCanvas');
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const healthDisplay = document.getElementById('healthDisplay');
+      const restartBtn = document.getElementById('restartGameBtn');
+
+      const triggers = ['openThreatModal', 'openThreatModal2', 'openThreatModal3', 'openThreatModal4'];
+      triggers.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => { modal.style.display = 'flex'; });
+      });
+
+      closeBtn.addEventListener('click', () => { modal.style.display = 'none'; stopGame(); });
+      window.addEventListener('click', (e) => { if (e.target === modal) { modal.style.display = 'none'; stopGame(); } });
+
+      let gameInterval, bugs = [], score = 0, health = 100, gameActive = false;
+      const ctxGame = gameCanvas.getContext('2d');
+      gameCanvas.width = 600; gameCanvas.height = 300;
+
+      function Bug() {
+        this.x = Math.random() * (gameCanvas.width - 30);
+        this.y = -30;
+        this.size = 20;
+        this.speed = 1 + Math.random() * 2;
+        this.clicked = false;
+      }
+
+      function spawnBug() {
+        if (!gameActive) return;
+        bugs.push(new Bug());
+      }
+
+      function updateGame() {
+        if (!gameActive) return;
+        ctxGame.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+        ctxGame.fillStyle = '#00ff88';
+        ctxGame.fillRect(0, gameCanvas.height - 10, gameCanvas.width, 10);
+        bugs.forEach((bug, index) => {
+          bug.y += bug.speed;
+          ctxGame.fillStyle = '#ff2a4a';
+          ctxGame.beginPath();
+          ctxGame.arc(bug.x, bug.y, bug.size/2, 0, Math.PI*2);
+          ctxGame.fill();
+          ctxGame.fillStyle = '#000';
+          ctxGame.font = '16px monospace';
+          ctxGame.fillText('🐛', bug.x-10, bug.y+6);
+
+          if (bug.y > gameCanvas.height - 15 && !bug.clicked) {
+            health -= 10;
+            healthDisplay.textContent = health;
+            bugs.splice(index, 1);
+            if (health <= 0) {
+              gameActive = false;
+              gameOver('Game Over! Your PC got infected.');
+            }
+          }
+        });
+        scoreDisplay.textContent = score;
+      }
+
+      function gameLoop() {
+        updateGame();
+        gameInterval = requestAnimationFrame(gameLoop);
+      }
+
+      function startGame() {
+        if (gameActive) return;
+        bugs = []; score = 0; health = 100;
+        gameActive = true;
+        scoreDisplay.textContent = score;
+        healthDisplay.textContent = health;
+        gameContainer.style.display = 'block';
+        gameCanvas.style.display = 'block';
+        gameLoop();
+        setInterval(spawnBug, 1200);
+        gameCanvas.addEventListener('click', shootBug);
+      }
+
+      function stopGame() {
+        gameActive = false;
+        cancelAnimationFrame(gameInterval);
+        bugs = [];
+        ctxGame.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+        gameCanvas.removeEventListener('click', shootBug);
+        gameContainer.style.display = 'none';
+      }
+
+      function shootBug(e) {
+        if (!gameActive) return;
+        const rect = gameCanvas.getBoundingClientRect();
+        const scaleX = gameCanvas.width / rect.width;
+        const scaleY = gameCanvas.height / rect.height;
+        const mouseX = (e.clientX - rect.left) * scaleX;
+        const mouseY = (e.clientY - rect.top) * scaleY;
+        bugs.forEach((bug, index) => {
+          const dist = Math.hypot(mouseX - bug.x, mouseY - bug.y);
+          if (dist < bug.size) {
+            bug.clicked = true;
+            bugs.splice(index, 1);
+            score += 10;
+            scoreDisplay.textContent = score;
+          }
+        });
+      }
+
+      function gameOver(msg) {
+        gameActive = false;
+        ctxGame.fillStyle = 'rgba(0,0,0,0.7)';
+        ctxGame.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+        ctxGame.fillStyle = '#ff2a4a';
+        ctxGame.font = '24px monospace';
+        ctxGame.fillText(msg, 100, 150);
+      }
+
+      restartBtn.addEventListener('click', () => {
+        stopGame();
+        startGame();
+      });
+
+      startGameBtn.addEventListener('click', startGame);
+
+      // ---------- Chatbot ----------
+      const toggle = document.getElementById('chatToggle');
+      const panel = document.getElementById('chatPanel');
+      const messages = document.getElementById('chatMessages');
+      const input = document.getElementById('chatInput');
+      let open = false;
+      toggle.addEventListener('click', () => { open = !open; panel.classList.toggle('open', open); });
+      function addMessage(text, sender) {
+        const div = document.createElement('div');
+        div.className = 'chat-msg ' + sender;
+        div.textContent = text;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+      }
+      function getBotReply(userMsg) {
+        const m = userMsg.toLowerCase();
+        if (m.includes('phishing')) return 'Phishing uses fake emails. Always verify sender and enable MFA.';
+        if (m.includes('ransomware')) return 'Ransomware encrypts files. Keep offline backups and avoid suspicious links.';
+        if (m.includes('ddos')) return 'DDoS floods servers. Use CDN and rate limiting to mitigate.';
+        return 'I can help with phishing, ransomware, DDoS. Try asking about those.';
+      }
+      document.getElementById('sendBtn').addEventListener('click', () => {
+        const text = input.value.trim();
+        if (!text) return;
+        addMessage(text, 'user');
+        input.value = '';
+        setTimeout(() => addMessage(getBotReply(text), 'bot'), 400);
+      });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('sendBtn').click(); });
+    })();
+  </script>
+</body>
+</html>
